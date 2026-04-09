@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>KaviDefi — Royal DeFi Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#07040f;
+  --bg2:#0d0820;
+  --surface:rgba(20,10,40,.85);
+  --surface2:rgba(30,15,60,.9);
+  --border:rgba(160,100,255,.15);
+  --border2:rgba(160,100,255,.3);
+  --purple:#a855f7;
+  --purple-dim:rgba(168,85,247,.12);
+  --purple-glow:rgba(168,85,247,.4);
+  --cyan:#06b6d4;
+  --cyan-dim:rgba(6,182,212,.1);
+  --gold:#f59e0b;
+  --gold-dim:rgba(245,158,11,.12);
+  --bronze:#cd7f32;
+  --silver:#a8a9ad;
+  --diamond:#b9f2ff;
+  --red:#f43f5e;
+  --text:#e8d5ff;
+  --muted:#7c5fa0;
+  --radius:16px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;cursor:default;}
+
+/* ── BACKGROUND ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 10%, rgba(120,40,200,.18) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 90% 90%, rgba(6,182,212,.10) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(168,85,247,.05) 0%, transparent 70%);
+  pointer-events:none;z-index:0;
+}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.star{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:twinkle var(--d,3s) ease-in-out infinite;opacity:0;}
+@keyframes twinkle{0%,100%{opacity:0}50%{opacity:var(--o,.6)}}
+
+/* ── LAYOUT ── */
+.app{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:24px 20px 80px;}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;justify-content:space-between;padding:24px 0 48px;flex-wrap:wrap;gap:16px;}
+.logo{display:flex;align-items:center;gap:14px;}
+.logo-gem{
+  width:48px;height:48px;
+  background:linear-gradient(135deg,#a855f7,#06b6d4);
+  border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;
+  box-shadow:0 0 30px rgba(168,85,247,.5),0 0 60px rgba(168,85,247,.2);
+  animation:gemPulse 3s ease-in-out infinite;
+}
+@keyframes gemPulse{0%,100%{box-shadow:0 0 30px rgba(168,85,247,.5)}50%{box-shadow:0 0 50px rgba(168,85,247,.8),0 0 80px rgba(6,182,212,.3)}}
+.logo-name{font-family:'Playfair Display',serif;font-size:28px;font-weight:800;background:linear-gradient(135deg,#a855f7,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.logo-tag{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.chain-chip{font-family:'DM Sans',sans-serif;font-size:11px;padding:5px 12px;border-radius:20px;background:var(--gold-dim);color:var(--gold);border:1px solid rgba(245,158,11,.25);letter-spacing:.5px;}
+#wallet-pill{display:none;align-items:center;gap:8px;background:var(--purple-dim);border:1px solid var(--border2);border-radius:30px;padding:8px 16px 8px 10px;font-size:13px;color:var(--purple);}
+.w-dot{width:8px;height:8px;background:var(--purple);border-radius:50%;box-shadow:0 0 8px var(--purple);animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+#disc-btn{background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 6px;border-radius:6px;transition:color .15s;}
+#disc-btn:hover{color:var(--red);}
+#conn-btn{font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;padding:11px 24px;border-radius:10px;border:none;cursor:pointer;background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff;box-shadow:0 4px 20px rgba(168,85,247,.35);transition:all .2s;}
+#conn-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(168,85,247,.5);}
+
+/* ── WALLET MODAL ── */
+#wm-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(12px);z-index:1000;align-items:center;justify-content:center;}
+#wm-overlay.open{display:flex;}
+#wm-box{
+  background:linear-gradient(145deg,#0f0620,#1a0835);
+  border:1px solid rgba(168,85,247,.3);
+  border-radius:24px;padding:28px 22px 22px;
+  width:100%;max-width:440px;margin:16px;
+  box-shadow:0 32px 100px rgba(0,0,0,.8),0 0 60px rgba(168,85,247,.1);
+  animation:mIn .3s cubic-bezier(.34,1.56,.64,1);
+  max-height:90vh;overflow-y:auto;
+}
+@keyframes mIn{from{opacity:0;transform:scale(.9) translateY(20px)}to{opacity:1;transform:none}}
+.wm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.wm-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;}
+.wm-x{background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:4px 8px;border-radius:8px;transition:color .15s;line-height:1;}
+.wm-x:hover{color:var(--text);}
+.wm-list{display:flex;flex-direction:column;gap:8px;}
+.ww{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;border:1px solid var(--border);background:rgba(168,85,247,.04);cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.ww::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(168,85,247,.08),transparent);transform:translateX(-100%);transition:transform .5s;}
+.ww:hover{border-color:rgba(168,85,247,.35);background:rgba(168,85,247,.1);}
+.ww:hover::after{transform:translateX(100%);}
+.ww:active{transform:scale(.97);}
+.wi{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;background:rgba(0,0,0,.3);overflow:hidden;}
+.wi img{width:100%;height:100%;object-fit:contain;}
+.wn{font-size:14px;font-weight:600;}
+.wd{font-size:11px;color:var(--muted);margin-top:1px;}
+.wb{margin-left:auto;font-size:10px;padding:3px 9px;border-radius:20px;background:var(--purple-dim);color:var(--purple);border:1px solid rgba(168,85,247,.2);white-space:nowrap;}
+.wb.no{background:rgba(244,63,94,.1);color:var(--red);border-color:rgba(244,63,94,.2);}
+.wb.qr{background:var(--gold-dim);color:var(--gold);border-color:rgba(245,158,11,.2);}
+.wm-sep{display:flex;align-items:center;gap:10px;margin:6px 0;color:var(--muted);font-size:11px;letter-spacing:1px;}
+.wm-sep::before,.wm-sep::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* QR */
+#wm-qr{display:none;flex-direction:column;align-items:center;gap:12px;padding:14px 0 6px;}
+#wm-qr.open{display:flex;}
+.qr-frame{background:#fff;border-radius:16px;padding:12px;display:flex;align-items:center;justify-content:center;}
+#qr-div{width:200px;height:200px;display:flex;align-items:center;justify-content:center;border-radius:6px;overflow:hidden;}
+.qr-spin{width:40px;height:40px;border:3px solid rgba(168,85,247,.2);border-top-color:var(--purple);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.qr-uri{font-size:10px;color:var(--muted);word-break:break-all;text-align:center;max-width:300px;border:1px solid var(--border);border-radius:8px;padding:8px;background:rgba(0,0,0,.3);}
+.qr-btns{display:flex;gap:8px;}
+
+/* Deeplinks */
+#dl-sec{display:none;}
+#dl-sec.open{display:block;}
+.dl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;}
+.dl-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border-radius:11px;border:1px solid var(--border);background:rgba(168,85,247,.04);cursor:pointer;font-size:11px;font-weight:600;color:var(--text);transition:all .2s;}
+.dl-btn:hover{border-color:rgba(168,85,247,.3);background:var(--purple-dim);color:var(--purple);}
+.dl-btn span{font-size:22px;}
+
+/* TP Box */
+#tp-box{display:none;background:rgba(41,128,254,.07);border:1px solid rgba(41,128,254,.25);border-radius:13px;padding:14px;margin-top:-4px;}
+.tp-url{font-size:11px;color:#6ab4ff;word-break:break-all;margin:8px 0;padding:8px;background:rgba(0,0,0,.3);border-radius:8px;border:1px solid rgba(41,128,254,.2);}
+.tp-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+
+/* ── BUTTON SYSTEM ── */
+.btn{font-family:'DM Sans',sans-serif;font-weight:600;padding:12px 22px;border-radius:11px;border:none;cursor:pointer;transition:all .2s;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.btn-primary{background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff;box-shadow:0 4px 20px rgba(168,85,247,.3);}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(168,85,247,.5);}
+.btn-cyan{background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff;box-shadow:0 4px 20px rgba(6,182,212,.25);}
+.btn-cyan:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(6,182,212,.4);}
+.btn-ghost{background:var(--purple-dim);color:var(--purple);border:1px solid var(--border);}
+.btn-ghost:hover{background:rgba(168,85,247,.2);border-color:var(--border2);}
+.btn-bronze{background:linear-gradient(135deg,#cd7f32,#a0522d);color:#fff;box-shadow:0 4px 16px rgba(205,127,50,.3);}
+.btn-silver{background:linear-gradient(135deg,#a8a9ad,#6b7280);color:#fff;box-shadow:0 4px 16px rgba(168,169,173,.25);}
+.btn-gold{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;box-shadow:0 4px 16px rgba(245,158,11,.3);}
+.btn-diamond{background:linear-gradient(135deg,#b9f2ff,#67e8f9);color:#0c1a1e;box-shadow:0 4px 16px rgba(185,242,255,.3);}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;box-shadow:none!important;}
+.btn-sm{padding:9px 16px;font-size:13px;border-radius:9px;}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;backdrop-filter:blur(20px);animation:fadeUp .5s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.card-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px;color:var(--text);}
+.card-title .dot{width:7px;height:7px;border-radius:50%;}
+
+/* ── STATS GRID ── */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:22px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;backdrop-filter:blur(20px);transition:all .25s;animation:fadeUp .5s ease both;position:relative;overflow:hidden;}
+.stat::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--pb,rgba(168,85,247,.06)),transparent);pointer-events:none;}
+.stat:hover{border-color:var(--border2);transform:translateY(-3px);}
+.stat-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;}
+.stat-val{font-size:22px;font-weight:700;font-family:'Playfair Display',serif;line-height:1;margin-bottom:4px;}
+.stat-val.purple{color:var(--purple);}
+.stat-val.cyan{color:var(--cyan);}
+.stat-val.gold{color:var(--gold);}
+.stat-val.white{color:var(--text);}
+.stat-sub{font-size:11px;color:var(--muted);}
+
+/* ── PANELS GRID ── */
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px;}
+@media(max-width:700px){.panels{grid-template-columns:1fr;}}
+
+/* Input */
+.inp-wrap{display:flex;flex-direction:column;gap:6px;}
+.inp-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+input[type=text],input[type=number]{background:rgba(0,0,0,.4);border:1px solid var(--border);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:12px 14px;border-radius:11px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%;}
+input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(168,85,247,.12);}
+input::placeholder{color:var(--muted);}
+
+/* Quick amounts */
+.qamts{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px;}
+.qa{font-size:11px;padding:5px 11px;border-radius:7px;border:1px solid var(--border);background:rgba(168,85,247,.05);color:var(--muted);cursor:pointer;transition:all .15s;}
+.qa:hover{border-color:var(--purple);color:var(--purple);background:var(--purple-dim);}
+
+/* Info rows */
+.irow{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:4px 0;}
+.ik{font-size:12px;color:var(--muted);}
+.iv{font-weight:600;}
+.iv.purple{color:var(--purple);}
+.iv.cyan{color:var(--cyan);}
+.iv.gold{color:var(--gold);}
+
+/* Progress */
+.prog-wrap{margin:14px 0;}
+.prog-head{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;}
+.prog-bar{height:7px;background:rgba(255,255,255,.06);border-radius:10px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan));border-radius:10px;transition:width .6s ease;box-shadow:0 0 10px rgba(168,85,247,.4);}
+
+/* Countdown */
+#cdown{font-family:'Playfair Display',serif;font-size:28px;color:var(--gold);text-align:center;padding:14px;letter-spacing:3px;display:none;}
+
+/* ── RANK SECTION ── */
+.rank-section{margin-bottom:22px;}
+.rank-header{margin-bottom:16px;}
+.rank-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;}
+.rank-card{border-radius:var(--radius);padding:22px;border:1px solid;transition:all .25s;animation:fadeUp .5s ease both;position:relative;overflow:hidden;}
+.rank-card::before{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;filter:blur(40px);opacity:.3;}
+.rk-bronze{background:linear-gradient(145deg,rgba(205,127,50,.12),rgba(160,82,45,.06));border-color:rgba(205,127,50,.3);}
+.rk-bronze::before{background:#cd7f32;}
+.rk-silver{background:linear-gradient(145deg,rgba(168,169,173,.1),rgba(100,116,139,.06));border-color:rgba(168,169,173,.3);}
+.rk-silver::before{background:#a8a9ad;}
+.rk-gold{background:linear-gradient(145deg,rgba(245,158,11,.12),rgba(217,119,6,.06));border-color:rgba(245,158,11,.3);}
+.rk-gold::before{background:#f59e0b;}
+.rk-diamond{background:linear-gradient(145deg,rgba(185,242,255,.1),rgba(103,232,249,.06));border-color:rgba(185,242,255,.3);}
+.rk-diamond::before{background:#b9f2ff;}
+.rk-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.rk-badge{display:flex;align-items:center;gap:8px;}
+.rk-icon{font-size:28px;}
+.rk-name{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;}
+.rk-pct{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;}
+.rk-qual{font-size:11px;padding:3px 10px;border-radius:20px;}
+.qual-yes{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.2);}
+.qual-no{background:rgba(244,63,94,.08);color:#f87171;border:1px solid rgba(244,63,94,.15);}
+.rk-reqs{font-size:11px;color:var(--muted);line-height:1.8;margin:10px 0;}
+.rk-reqs b{color:var(--text);}
+.rk-claimed{font-size:11px;color:var(--muted);margin-bottom:10px;}
+
+/* ── REFERRAL ── */
+.levels-row{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:12px;}
+.lv{background:rgba(168,85,247,.07);border:1px solid var(--border);border-radius:9px;padding:8px 2px;text-align:center;transition:all .2s;cursor:default;}
+.lv:hover{background:var(--purple-dim);border-color:var(--border2);}
+.lv-n{font-size:10px;color:var(--muted);margin-bottom:4px;}
+.lv-p{font-size:13px;font-weight:700;color:var(--purple);}
+
+/* ── TEAM TABLE ── */
+.team-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;}
+.team-table th{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);}
+.team-table td{padding:7px 10px;border-bottom:1px solid rgba(168,85,247,.06);color:var(--text);}
+.team-table tr:hover td{background:rgba(168,85,247,.04);}
+.level-badge{display:inline-block;width:22px;height:22px;border-radius:6px;background:var(--purple-dim);color:var(--purple);font-size:10px;font-weight:700;text-align:center;line-height:22px;}
+
+/* ── TX LINK ── */
+.tx-lnk{font-size:11px;color:var(--muted);margin-top:6px;display:block;}
+.tx-lnk a{color:var(--purple);text-decoration:none;}
+.tx-lnk a:hover{text-decoration:underline;}
+
+hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(100px);background:#150928;border:1px solid var(--border2);border-radius:14px;padding:13px 24px;font-size:13px;z-index:9999;transition:transform .3s ease;box-shadow:0 12px 50px rgba(0,0,0,.7);max-width:400px;text-align:center;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+#toast.s{color:#4ade80;border-color:rgba(74,222,128,.25);}
+#toast.e{color:var(--red);border-color:rgba(244,63,94,.25);}
+#toast.i{color:var(--gold);border-color:rgba(245,158,11,.25);}
+
+/* ── REF LINK ── */
+.ref-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:11px;padding:12px 14px;font-size:12px;color:var(--muted);word-break:break-all;min-height:44px;display:flex;align-items:center;}
+
+/* ── FOOTER ── */
+footer{text-align:center;font-size:11px;color:var(--muted);margin-top:48px;padding-bottom:20px;letter-spacing:.5px;}
+footer b{color:var(--purple);}
+
+/* Anim delays */
+.stats-row .stat:nth-child(1){animation-delay:.04s;}
+.stats-row .stat:nth-child(2){animation-delay:.08s;}
+.stats-row .stat:nth-child(3){animation-delay:.12s;}
+.stats-row .stat:nth-child(4){animation-delay:.16s;}
+.stats-row .stat:nth-child(5){animation-delay:.20s;}
+.stats-row .stat:nth-child(6){animation-delay:.24s;}
+.rank-card:nth-child(1){animation-delay:.06s;}
+.rank-card:nth-child(2){animation-delay:.12s;}
+.rank-card:nth-child(3){animation-delay:.18s;}
+.rank-card:nth-child(4){animation-delay:.24s;}
+</style>
+</head>
+<body>
+
+<!-- Stars bg -->
+<div class="stars" id="stars"></div>
+
+<!-- ═══════════ WALLET MODAL ═══════════ -->
+<div id="wm-overlay" onclick="overlayClose(event)">
+  <div id="wm-box">
+    <div class="wm-head">
+      <div class="wm-title">Connect Wallet</div>
+      <button class="wm-x" onclick="closeModal()">✕</button>
+    </div>
+    <div class="wm-list">
+
+      <div class="ww" onclick="connectInj('metamask')">
+        <div class="wi"><img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg" onerror="this.parentNode.textContent='🦊'"/></div>
+        <div><div class="wn">MetaMask</div><div class="wd">Browser extension wallet</div></div>
+        <span class="wb" id="mm-b">Detecting…</span>
+      </div>
+
+      <div class="ww" onclick="connectInj('trust')">
+        <div class="wi" style="background:#3375BB;"><img src="https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png" onerror="this.parentNode.textContent='🛡️'"/></div>
+        <div><div class="wn">Trust Wallet</div><div class="wd">Mobile & browser wallet</div></div>
+        <span class="wb" id="tw-b">Detecting…</span>
+      </div>
+
+      <div class="ww" onclick="connectInj('coinbase')">
+        <div class="wi" style="background:#1652f0;font-size:24px;">💙</div>
+        <div><div class="wn">Coinbase Wallet</div><div class="wd">Self-custody by Coinbase</div></div>
+        <span class="wb" id="cb-b">Detecting…</span>
+      </div>
+
+      <div class="ww" onclick="connectInj('okx')">
+        <div class="wi" style="background:#000;font-size:24px;">⬛</div>
+        <div><div class="wn">OKX Wallet</div><div class="wd">OKX exchange wallet</div></div>
+        <span class="wb" id="okx-b">Detecting…</span>
+      </div>
+
+      <div class="ww" onclick="connectInj('rabby')">
+        <div class="wi" style="background:#7148ff;font-size:22px;">🐰</div>
+        <div><div class="wn">Rabby Wallet</div><div class="wd">DeFi-focused browser wallet</div></div>
+        <span class="wb" id="rabby-b">Detecting…</span>
+      </div>
+
+      <div class="ww" onclick="connectTP()">
+        <div class="wi" style="background:#2980FE;"><img src="https://avatars.githubusercontent.com/u/39340087?s=200" onerror="this.parentNode.innerHTML='💼'"/></div>
+        <div><div class="wn">TokenPocket</div><div class="wd">Multi-chain mobile wallet</div></div>
+        <span class="wb" id="tp-b">Detecting…</span>
+      </div>
+
+      <!-- TP box -->
+      <div id="tp-box">
+        <div id="tp-local-msg" style="display:none;">
+          <div style="color:var(--gold);font-size:12px;font-weight:600;margin-bottom:8px;">⚠ File local hai — https:// host karo</div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.8;margin-bottom:10px;">
+            1. GitHub.com → New Repo<br/>
+            2. KaviDefi.html upload karo<br/>
+            3. Settings → Pages → Save<br/>
+            4. Mila https:// URL TP mein paste karo
+          </div>
+        </div>
+        <div id="tp-hosted-msg" style="display:none;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">DApp URL:</div>
+          <div class="tp-url" id="tp-url-show"></div>
+          <div class="tp-btns">
+            <button onclick="copyTPUrl()" style="padding:9px;border-radius:9px;border:1px solid rgba(41,128,254,.3);background:rgba(41,128,254,.1);color:#6ab4ff;font-size:12px;font-weight:600;cursor:pointer;">Copy URL</button>
+            <button onclick="openTP()" style="padding:9px;border-radius:9px;border:1px solid rgba(41,128,254,.3);background:rgba(41,128,254,.15);color:#6ab4ff;font-size:12px;font-weight:600;cursor:pointer;">TP mein kholo</button>
+          </div>
+        </div>
+        <button onclick="tpWC()" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(168,85,247,.3);background:var(--purple-dim);color:var(--purple);font-size:13px;font-weight:600;cursor:pointer;">📷 WalletConnect QR Scan karo</button>
+      </div>
+
+      <div class="ww" id="ww-any" style="display:none;" onclick="connectInj('any')">
+        <div class="wi" style="font-size:24px;">🔌</div>
+        <div><div class="wn">Browser Wallet</div><div class="wd">Any injected web3 wallet</div></div>
+        <span class="wb">Detected</span>
+      </div>
+
+      <div class="wm-sep">SCAN WITH MOBILE WALLET</div>
+
+      <div class="ww" onclick="toggleWC()">
+        <div class="wi" style="background:linear-gradient(135deg,#3b99fc,#0052ff);">
+          <svg width="26" height="16" viewBox="0 0 300 185" fill="white"><path d="M61.4 36.8c48.8-47.8 128-47.8 176.8 0l5.9 5.8a6 6 0 010 8.7l-20.2 19.8a3.1 3.1 0 01-4.4 0l-8.1-8c-34-33.3-89.3-33.3-123.4 0l-8.7 8.5a3.1 3.1 0 01-4.4 0L54.7 51.8a6 6 0 010-8.7l6.7-6.3zm218.3 40.7l18 17.6a6 6 0 010 8.7l-81.1 79.5a6.2 6.2 0 01-8.8 0l-57.5-56.4a1.6 1.6 0 00-2.2 0l-57.5 56.4a6.2 6.2 0 01-8.8 0L20.5 103.8a6 6 0 010-8.7l18-17.6a6.2 6.2 0 018.8 0l57.5 56.4c.6.6 1.6.6 2.2 0L164.6 77.5a6.2 6.2 0 018.8 0l57.5 56.4c.6.6 1.6.6 2.2 0l57.5-56.4a6.2 6.2 0 018.8 0z"/></svg>
+        </div>
+        <div><div class="wn">WalletConnect</div><div class="wd">QR scan — all mobile wallets</div></div>
+        <span class="wb qr">▼ QR Code</span>
+      </div>
+
+      <div id="wm-qr">
+        <div id="qr-loading" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 0;">
+          <div class="qr-spin"></div>
+          <div style="font-size:12px;color:var(--muted);">Generating QR code…</div>
+        </div>
+        <div id="qr-ready" style="display:none;flex-direction:column;align-items:center;gap:10px;">
+          <div class="qr-frame"><div id="qr-div"></div></div>
+          <div style="font-size:12px;color:var(--text);text-align:center;">Scan with Trust, Rainbow, MetaMask Mobile…</div>
+          <div class="qr-uri" id="qr-uri-txt">Waiting for URI…</div>
+          <div class="qr-btns">
+            <button class="btn btn-ghost btn-sm" onclick="copyWCUri()">Copy URI</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleDL()">Open App ↓</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="dl-sec">
+        <div style="font-size:11px;color:var(--muted);text-align:center;margin:8px 0 2px;">Open in app:</div>
+        <div class="dl-grid">
+          <div class="dl-btn" onclick="openDL('metamask')"><span>🦊</span>MetaMask</div>
+          <div class="dl-btn" onclick="openDL('trust')"><span>🛡️</span>Trust</div>
+          <div class="dl-btn" onclick="openDL('rainbow')"><span>🌈</span>Rainbow</div>
+          <div class="dl-btn" onclick="openDL('tokenpocket')"><span>💼</span>TokenPocket</div>
+          <div class="dl-btn" onclick="openDL('argent')"><span>🔷</span>Argent</div>
+          <div class="dl-btn" onclick="openDL('exodus')"><span>🌌</span>Exodus</div>
+          <div class="dl-btn" onclick="openDL('zerion')"><span>⚡</span>Zerion</div>
+          <div class="dl-btn" onclick="openDL('imtoken')"><span>💎</span>imToken</div>
+        </div>
+      </div>
+
+    </div>
+    <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+      WalletConnect Project ID: <span style="color:var(--purple);">258b2df1cb2a8e91335daec28b089b16</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ MAIN APP ═══════════ -->
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-gem">💎</div>
+      <div>
+        <div class="logo-name">KaviDefi</div>
+        <div class="logo-tag">Royal DeFi · BSC · 2% Daily · 200% ROI</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="chain-chip" id="chain-name">BNB Chain</span>
+      <div id="wallet-pill">
+        <div class="w-dot"></div>
+        <span id="w-addr">0x0000…0000</span>
+        <button id="disc-btn" onclick="disconnectWallet()" title="Disconnect">✕</button>
+      </div>
+      <button id="conn-btn" onclick="openModal()">Connect Wallet</button>
+    </div>
+  </header>
+
+  <!-- ── STATS ── -->
+  <div class="stats-row" id="stats-row">
+    <div class="stat" style="--pb:rgba(168,85,247,.08);">
+      <div class="stat-lbl">💜 Total Deposited</div>
+      <div class="stat-val purple" id="s-total">—</div>
+      <div class="stat-sub" id="s-sym">tokens</div>
+    </div>
+    <div class="stat" style="--pb:rgba(6,182,212,.08);">
+      <div class="stat-lbl">💧 Contract Pool</div>
+      <div class="stat-val cyan" id="s-pool">—</div>
+      <div class="stat-sub">available rewards</div>
+    </div>
+    <div class="stat" style="--pb:rgba(245,158,11,.08);">
+      <div class="stat-lbl">👥 Total Users</div>
+      <div class="stat-val gold" id="s-users">—</div>
+      <div class="stat-sub">registered members</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">📥 My Deposit</div>
+      <div class="stat-val white" id="s-dep">—</div>
+      <div class="stat-sub">my total deposited</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">✅ My Claimed</div>
+      <div class="stat-val white" id="s-claimed">—</div>
+      <div class="stat-sub">pool + referral income</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">💰 Token Balance</div>
+      <div class="stat-val white" id="s-bal">—</div>
+      <div class="stat-sub" id="s-bal-sym">wallet balance</div>
+    </div>
+  </div>
+
+  <!-- ── DEPOSIT + CLAIM ── -->
+  <div class="panels" id="panels">
+
+    <!-- DEPOSIT -->
+    <div class="card" style="animation-delay:.1s;">
+      <div class="card-title"><div class="dot" style="background:var(--purple);box-shadow:0 0 6px var(--purple);"></div> Deposit Tokens</div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="inp-wrap">
+          <div class="inp-lbl">Amount</div>
+          <input type="number" id="dep-amt" placeholder="0.0" min="1" step="any"/>
+        </div>
+        <div class="qamts">
+          <div class="qa" onclick="setAmt(10)">10</div>
+          <div class="qa" onclick="setAmt(50)">50</div>
+          <div class="qa" onclick="setAmt(100)">100</div>
+          <div class="qa" onclick="setAmt(500)">500</div>
+          <div class="qa" onclick="setAmt(1000)">1K</div>
+          <div class="qa" onclick="setAmtMax()">MAX</div>
+        </div>
+        <div class="inp-wrap">
+          <div class="inp-lbl">Referral Address</div>
+          <input type="text" id="ref-in" placeholder="0x… (optional)"/>
+        </div>
+        <div style="background:rgba(0,0,0,.2);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;">
+          <div class="irow"><span class="ik">50% → Pool</span><span class="iv purple" id="dp-pool">0</span></div>
+          <div class="irow"><span class="ik">45% → Referral</span><span class="iv cyan" id="dp-ref">0</span></div>
+          <div class="irow"><span class="ik">5% Fee</span><span class="iv" id="dp-fee">0</span></div>
+        </div>
+        <button class="btn btn-primary" id="dep-btn" onclick="doDeposit()" style="width:100%;">Approve & Deposit</button>
+        <div class="tx-lnk" id="dep-tx"></div>
+      </div>
+    </div>
+
+    <!-- DAILY CLAIM -->
+    <div class="card" style="animation-delay:.15s;">
+      <div class="card-title"><div class="dot" style="background:var(--cyan);box-shadow:0 0 6px var(--cyan);"></div> Daily Pool Claim</div>
+      <div style="background:rgba(0,0,0,.2);border-radius:11px;padding:14px;display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+        <div class="irow"><span class="ik">Pending Reward</span><span class="iv purple" id="c-pend">—</span></div>
+        <div class="irow"><span class="ik">After 5% Fee</span><span class="iv" id="c-net">—</span></div>
+        <div class="irow"><span class="ik">Last Claim</span><span class="iv" id="c-last">—</span></div>
+        <div class="irow"><span class="ik">Next Available</span><span class="iv gold" id="c-next">—</span></div>
+        <div class="irow"><span class="ik">Total Referral Income</span><span class="iv cyan" id="c-refinc">—</span></div>
+        <div class="irow"><span class="ik">ROI Status</span><span class="iv" id="c-roi-st">—</span></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-head">
+          <span style="font-size:11px;color:var(--muted);">ROI Progress (200% max)</span>
+          <span class="iv purple" id="c-roi-pct">0%</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="c-roi-bar" style="width:0%"></div></div>
+      </div>
+      <hr/>
+      <div id="cdown"></div>
+      <button class="btn btn-cyan" id="claim-btn" onclick="doClaim()" style="width:100%;">Claim Daily Reward</button>
+      <div class="tx-lnk" id="claim-tx"></div>
+    </div>
+
+  </div>
+
+  <!-- ── RANK SECTION ── -->
+  <div class="rank-section" id="rank-sec">
+    <div class="rank-header">
+      <div class="card-title" style="margin-bottom:4px;"><div class="dot" style="background:var(--gold);box-shadow:0 0 6px var(--gold);"></div> Rank Rewards — Monthly Claims</div>
+      <div style="font-size:12px;color:var(--muted);">Claim once per month based on your leg volume. Higher rank = higher % reward.</div>
+    </div>
+    <div class="rank-grid">
+
+      <!-- BRONZE -->
+      <div class="rank-card rk-bronze">
+        <div class="rk-top">
+          <div class="rk-badge"><div class="rk-icon">🥉</div><div class="rk-name" style="color:var(--bronze);">Bronze</div></div>
+          <div>
+            <span class="rk-pct" style="background:rgba(205,127,50,.15);color:var(--bronze);border:1px solid rgba(205,127,50,.3);">5%</span>
+          </div>
+        </div>
+        <div class="rk-reqs">
+          Leg 1: <b>100K</b> · Leg 2: <b>70K</b> · Leg 3: <b>40K</b><br/>
+          Reward = 5% × Other Legs Volume
+        </div>
+        <div class="rk-claimed"><span id="bronze-status">—</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="rk-qual qual-no" id="bronze-qual">Not Qualified</span>
+          <button class="btn btn-bronze btn-sm" id="bronze-btn" onclick="doRankClaim('bronze')">Claim Bronze</button>
+        </div>
+        <div class="tx-lnk" id="bronze-tx"></div>
+      </div>
+
+      <!-- SILVER -->
+      <div class="rank-card rk-silver">
+        <div class="rk-top">
+          <div class="rk-badge"><div class="rk-icon">🥈</div><div class="rk-name" style="color:var(--silver);">Silver</div></div>
+          <div>
+            <span class="rk-pct" style="background:rgba(168,169,173,.12);color:var(--silver);border:1px solid rgba(168,169,173,.3);">7%</span>
+          </div>
+        </div>
+        <div class="rk-reqs">
+          Leg 1: <b>200K</b> · Leg 2: <b>140K</b> · Leg 3: <b>80K</b><br/>
+          Reward = 7% × Other Legs Volume
+        </div>
+        <div class="rk-claimed"><span id="silver-status">—</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="rk-qual qual-no" id="silver-qual">Not Qualified</span>
+          <button class="btn btn-silver btn-sm" id="silver-btn" onclick="doRankClaim('silver')">Claim Silver</button>
+        </div>
+        <div class="tx-lnk" id="silver-tx"></div>
+      </div>
+
+      <!-- GOLD -->
+      <div class="rank-card rk-gold">
+        <div class="rk-top">
+          <div class="rk-badge"><div class="rk-icon">🥇</div><div class="rk-name" style="color:var(--gold);">Gold</div></div>
+          <div>
+            <span class="rk-pct" style="background:var(--gold-dim);color:var(--gold);border:1px solid rgba(245,158,11,.3);">9%</span>
+          </div>
+        </div>
+        <div class="rk-reqs">
+          Leg 1: <b>400K</b> · Leg 2: <b>250K</b> · Leg 3: <b>150K</b><br/>
+          Reward = 9% × Other Legs Volume
+        </div>
+        <div class="rk-claimed"><span id="gold-status">—</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="rk-qual qual-no" id="gold-qual">Not Qualified</span>
+          <button class="btn btn-gold btn-sm" id="gold-btn" onclick="doRankClaim('gold')">Claim Gold</button>
+        </div>
+        <div class="tx-lnk" id="gold-tx"></div>
+      </div>
+
+      <!-- DIAMOND -->
+      <div class="rank-card rk-diamond">
+        <div class="rk-top">
+          <div class="rk-badge"><div class="rk-icon">💎</div><div class="rk-name" style="color:var(--diamond);">Diamond</div></div>
+          <div>
+            <span class="rk-pct" style="background:rgba(185,242,255,.1);color:var(--diamond);border:1px solid rgba(185,242,255,.3);">10%</span>
+          </div>
+        </div>
+        <div class="rk-reqs">
+          Leg 1: <b>800K</b> · Leg 2: <b>500K</b> · Leg 3: <b>300K</b><br/>
+          Reward = 10% × Other Legs Volume
+        </div>
+        <div class="rk-claimed"><span id="diamond-status">—</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="rk-qual qual-no" id="diamond-qual">Not Qualified</span>
+          <button class="btn btn-diamond btn-sm" id="diamond-btn" onclick="doRankClaim('diamond')">Claim Diamond</button>
+        </div>
+        <div class="tx-lnk" id="diamond-tx"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── REFERRAL + TEAM ── -->
+  <div class="panels" id="ref-panels">
+
+    <!-- Referral System -->
+    <div class="card" style="animation-delay:.2s;">
+      <div class="card-title"><div class="dot" style="background:var(--purple);box-shadow:0 0 6px var(--purple);"></div> Referral System</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">9-level rewards — unlock by having qualified directs</div>
+      <div class="levels-row">
+        <div class="lv"><div class="lv-n">L1</div><div class="lv-p">15%</div></div>
+        <div class="lv"><div class="lv-n">L2</div><div class="lv-p">10%</div></div>
+        <div class="lv"><div class="lv-n">L3</div><div class="lv-p">6%</div></div>
+        <div class="lv"><div class="lv-n">L4</div><div class="lv-p">4%</div></div>
+        <div class="lv"><div class="lv-n">L5</div><div class="lv-p">3%</div></div>
+        <div class="lv"><div class="lv-n">L6</div><div class="lv-p">2%</div></div>
+        <div class="lv"><div class="lv-n">L7</div><div class="lv-p">2%</div></div>
+        <div class="lv"><div class="lv-n">L8</div><div class="lv-p">2%</div></div>
+        <div class="lv"><div class="lv-n">L9</div><div class="lv-p">1%</div></div>
+      </div>
+      <hr/>
+      <div class="card-title" style="font-size:14px;margin-bottom:10px;"><div class="dot" style="background:var(--cyan);"></div> My Referral Link</div>
+      <div class="ref-box" id="ref-link">Connect wallet to generate link</div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn btn-ghost btn-sm" onclick="copyRefLink()" style="flex:1;">📋 Copy Link</button>
+        <button class="btn btn-ghost btn-sm" onclick="refreshAll()" style="flex:1;">🔄 Refresh</button>
+      </div>
+      <hr/>
+      <div class="irow"><span class="ik">Registered</span><span class="iv" id="r-reg">—</span></div>
+      <div class="irow"><span class="ik">Direct Qualified</span><span class="iv purple" id="r-dq">—</span></div>
+      <div class="irow"><span class="ik">Total Referral Income</span><span class="iv cyan" id="r-refinc">—</span></div>
+      <div class="irow"><span class="ik">Missed Income</span><span class="iv" id="r-missed">—</span></div>
+      <div class="irow"><span class="ik">My Rank</span><span class="iv" id="r-rank">—</span></div>
+    </div>
+
+    <!-- Team Levels -->
+    <div class="card" style="animation-delay:.25s;">
+      <div class="card-title"><div class="dot" style="background:var(--gold);box-shadow:0 0 6px var(--gold);"></div> Team Counts (50 Levels)</div>
+      <div style="max-height:320px;overflow-y:auto;border-radius:10px;border:1px solid var(--border);">
+        <table class="team-table" id="team-tbl">
+          <thead><tr><th>Level</th><th>Members</th><th>Level</th><th>Members</th></tr></thead>
+          <tbody id="team-body">
+            <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">Connect wallet to load</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Built for <b>KaviDefi</b> · Contract: <b>0x942B6C26d3b1413974886ce5De65C4F474c0663C</b> · BSC Network<br/>
+    Always verify before investing. DeFi carries risk.
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<!-- ═══════════ SCRIPT ═══════════ -->
+<script>
+// ── CONFIG ────────────────────────────────────────────────────
+const CONTRACT_ADDR = "0x942B6C26d3b1413974886ce5De65C4F474c0663C";
+const WC_PROJECT_ID = "258b2df1cb2a8e91335daec28b089b16";
+const BSC_RPC       = "https://bsc-dataseed.binance.org";
+
+// ── ABI ───────────────────────────────────────────────────────
+const ABI = [
+  "function deposit(uint256 amount,address ref) external",
+  "function claim() external",
+  "function claimBronze() external",
+  "function claimSilver() external",
+  "function claimGold() external",
+  "function claimDiamond() external",
+  "function pendingReward(address) external view returns(uint256)",
+  "function users(address) external view returns(bool registered,uint256 deposit,uint256 claimed,uint256 lastClaim,address referrer,uint256 directQualified,bool countedDirect)",
+  "function totalDeposited() external view returns(uint256)",
+  "function contractPool() external view returns(uint256)",
+  "function totalUsers() external view returns(uint256)",
+  "function token() external view returns(address)",
+  "function totalReferralIncome(address) external view returns(uint256)",
+  "function totalMissedIncome(address) external view returns(uint256)",
+  "function getTeamCounts(address) external view returns(uint256[50])",
+  "function getRank(address) external view returns(uint8)",
+  "function isBronzeQualified(address) external view returns(bool)",
+  "function isSilverQualified(address) external view returns(bool)",
+  "function isGoldQualified(address) external view returns(bool)",
+  "function isDiamondQualified(address) external view returns(bool)",
+  "function bronzeClaimed(address,uint256) external view returns(bool)",
+  "function silverClaimed(address,uint256) external view returns(bool)",
+  "function goldClaimed(address,uint256) external view returns(bool)",
+  "function diamondClaimed(address,uint256) external view returns(bool)",
+  "function currentMonthId() external view returns(uint256)",
+];
+const ERC20_ABI = [
+  "function approve(address,uint256) external returns(bool)",
+  "function allowance(address,address) external view returns(uint256)",
+  "function balanceOf(address) external view returns(uint256)",
+  "function symbol() external view returns(string)",
+  "function decimals() external view returns(uint8)",
+];
+
+// ── STATE ─────────────────────────────────────────────────────
+let provider, signer, wallet, contract, tokenContract;
+let tokenSym = "TOKEN", tokenDec = 18;
+let countdownTimer, wcUri = "", wcSignClient = null, wcSession = null;
+
+// ── STARS ─────────────────────────────────────────────────────
+(function(){
+  const c = document.getElementById("stars");
+  for(let i=0;i<80;i++){
+    const s = document.createElement("div");
+    s.className = "star";
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*4}s;--o:${.3+Math.random()*.7};animation-delay:${Math.random()*5}s;`;
+    c.appendChild(s);
+  }
+})();
+
+// ── MODAL ─────────────────────────────────────────────────────
+function openModal(){ detectWallets(); document.getElementById("wm-overlay").classList.add("open"); }
+function closeModal(){ document.getElementById("wm-overlay").classList.remove("open"); }
+function overlayClose(e){ if(e.target===document.getElementById("wm-overlay")) closeModal(); }
+
+function detectWallets(){
+  const eth = window.ethereum;
+  function badge(id,ok){ const el=document.getElementById(id); el.textContent=ok?"✓ Detected":"Install"; el.classList.toggle("no",!ok); }
+  badge("mm-b",   eth?.isMetaMask && !eth?.isTrust && !eth?.isCoinbaseWallet);
+  badge("tw-b",   eth?.isTrust || !!window.trustwallet);
+  badge("cb-b",   eth?.isCoinbaseWallet || !!window.coinbaseWalletExtension);
+  badge("okx-b",  !!window.okxwallet);
+  badge("rabby-b",eth?.isRabby);
+  const isTP = eth?.isTokenPocket || !!window.tokenpocket;
+  const isMob = /Mobi|Android|iPhone/i.test(navigator.userAgent);
+  const tpEl = document.getElementById("tp-b");
+  if(isTP){ tpEl.textContent="✓ Detected"; tpEl.classList.remove("no"); }
+  else if(isMob){ tpEl.textContent="Mobile"; tpEl.style.cssText="background:rgba(41,128,254,.12);color:#6ab4ff;border-color:rgba(41,128,254,.25);"; }
+  else { tpEl.textContent="Install"; tpEl.classList.add("no"); }
+  if(eth && !eth.isMetaMask && !eth.isTrust && !eth.isCoinbaseWallet)
+    document.getElementById("ww-any").style.display="flex";
+}
+
+// ── INJECTED CONNECT ──────────────────────────────────────────
+const INSTALL = {
+  metamask:"https://metamask.io/download/",
+  trust:"https://trustwallet.com/browser-extension",
+  coinbase:"https://www.coinbase.com/wallet",
+  okx:"https://www.okx.com/web3",
+  rabby:"https://rabby.io/",
+  tokenpocket:"https://www.tokenpocket.pro/en/download/app"
+};
+async function connectInj(type){
+  let ep = window.ethereum;
+  if(type==="okx"){ if(!window.okxwallet) return window.open(INSTALL.okx,"_blank"); ep=window.okxwallet; }
+  else if(type==="trust"){ if(!ep?.isTrust && !window.trustwallet) return window.open(INSTALL.trust,"_blank"); ep=window.trustwallet||ep; }
+  else if(type==="metamask"){ if(!ep?.isMetaMask) return window.open(INSTALL.metamask,"_blank"); }
+  else if(type==="coinbase"){ if(!ep?.isCoinbaseWallet && !window.coinbaseWalletExtension) return window.open(INSTALL.coinbase,"_blank"); ep=window.coinbaseWalletExtension||ep; }
+  else if(type==="rabby"){ if(!ep?.isRabby) return window.open(INSTALL.rabby,"_blank"); }
+  else if(type==="tokenpocket"){ if(window.tokenpocket) ep=window.tokenpocket; else if(!ep?.isTokenPocket) return window.open(INSTALL.tokenpocket,"_blank"); }
+  if(!ep) return showT("Wallet not detected","e");
+  try{
+    showT("Connecting…","i");
+    provider = new ethers.BrowserProvider(ep);
+    await provider.send("eth_requestAccounts",[]);
+    signer = await provider.getSigner();
+    wallet = await signer.getAddress();
+    await onConnected("Browser Wallet");
+  }catch(e){ showT("Failed: "+(e.message||e),"e"); }
+}
+
+// ── TOKENPOCKET ───────────────────────────────────────────────
+function connectTP(){
+  const isTP = window.ethereum?.isTokenPocket || !!window.tokenpocket;
+  if(isTP){ connectInj("tokenpocket"); return; }
+  const box = document.getElementById("tp-box");
+  const isLocal = location.protocol==="file:";
+  document.getElementById("tp-local-msg").style.display = isLocal?"block":"none";
+  document.getElementById("tp-hosted-msg").style.display= !isLocal?"block":"none";
+  if(!isLocal) document.getElementById("tp-url-show").textContent = location.href;
+  box.style.display = box.style.display==="none"||!box.style.display ? "block" : "none";
+}
+function copyTPUrl(){ navigator.clipboard.writeText(location.href).then(()=>showT("URL copied! Paste in TP Discover tab","s")); }
+function openTP(){
+  if(location.protocol==="file:"){ showT("Host karo pehle — file:// nahi chalega","e"); return; }
+  const dl = "tpdapp://open?params="+encodeURIComponent(JSON.stringify({url:location.href,chain:"BNB",source:"KaviDefi"}));
+  location.href = dl;
+  setTimeout(()=>{ window.open("https://tokenpocket-gm.github.io/dapp-redirect/#/dapp?url="+encodeURIComponent(location.href),"_blank"); }, 2000);
+}
+function tpWC(){ closeModal(); setTimeout(()=>{ openModal(); const s=document.getElementById("wm-qr"); s.style.display="flex"; s.style.flexDirection="column"; initWC(); showT("QR scan karo — TP App → Scan icon","i"); },200); }
+
+// ── WALLETCONNECT ─────────────────────────────────────────────
+function toggleWC(){
+  const s = document.getElementById("wm-qr");
+  const op = s.style.display==="flex";
+  s.style.display = op?"none":"flex";
+  s.style.flexDirection = "column";
+  if(!op) initWC();
+}
+function toggleDL(){ document.getElementById("dl-sec").classList.toggle("open"); }
+
+async function initWC(){
+  document.getElementById("qr-loading").style.display="flex";
+  document.getElementById("qr-ready").style.display="none";
+  document.getElementById("qr-div").innerHTML="";
+  try{
+    if(!window.SignClient){
+      const urls=["https://unpkg.com/@walletconnect/sign-client@2.11.0/dist/index.umd.js","https://cdn.jsdelivr.net/npm/@walletconnect/sign-client@2.11.0/dist/index.umd.js"];
+      for(const u of urls){ try{ await loadScript(u); if(window.SignClient) break; }catch(e){} }
+    }
+    if(!window.SignClient) throw new Error("SignClient load failed");
+    if(wcSignClient && wcSession){ try{ await wcSignClient.disconnect({topic:wcSession.topic,reason:{code:6000,message:"reset"}}); }catch(e){} }
+    wcSignClient = await window.SignClient.init({ projectId:WC_PROJECT_ID, metadata:{name:"KaviDefi",description:"Royal DeFi on BSC",url:location.href,icons:[]} });
+    wcSignClient.on("session_delete",()=>{ wcSession=null; wcSignClient=null; showT("WC disconnected","i"); });
+    const {uri,approval} = await wcSignClient.connect({
+      requiredNamespaces:{ eip155:{ methods:["eth_sendTransaction","personal_sign","eth_sign","eth_signTypedData_v4"], chains:["eip155:56"], events:["chainChanged","accountsChanged"] } },
+      optionalNamespaces:{ eip155:{ methods:["eth_sendTransaction","personal_sign"], chains:["eip155:1","eip155:137","eip155:42161"], events:["chainChanged","accountsChanged"] } }
+    });
+    if(uri){
+      wcUri=uri;
+      document.getElementById("qr-uri-txt").textContent=uri;
+      document.getElementById("qr-loading").style.display="none";
+      document.getElementById("qr-ready").style.display="flex";
+      await drawQR(uri);
+    }
+    showT("QR scan karo…","i");
+    wcSession = await approval();
+    const accs = wcSession.namespaces?.eip155?.accounts||[];
+    if(!accs.length) throw new Error("No accounts");
+    const [,chainId,address] = accs[0].split(":");
+    wallet = address;
+    provider = new ethers.BrowserProvider(buildWCProv(wcSignClient,wcSession,Number(chainId)));
+    signer = await provider.getSigner();
+    closeModal();
+    await onConnected("WalletConnect");
+  }catch(e){
+    const m=e?.message||String(e);
+    if(m.includes("rejected")||m.includes("closed")||m.includes("cancelled")) return;
+    document.getElementById("qr-loading").style.display="none";
+    document.getElementById("qr-ready").style.display="flex";
+    document.getElementById("qr-uri-txt").textContent="Error: "+m;
+    showT("WC Error: "+m,"e");
+  }
+}
+
+function buildWCProv(client,session,chainId){
+  const accs=(session.namespaces?.eip155?.accounts||[]).filter(a=>a.startsWith(`eip155:${chainId}:`)).map(a=>a.split(":")[2]);
+  const chain=`eip155:${chainId}`;
+  const READ=["eth_call","eth_getBalance","eth_getTransactionCount","eth_getTransactionReceipt","eth_blockNumber","eth_gasPrice","eth_estimateGas","eth_getCode","eth_getLogs","net_version","eth_chainId","eth_getBlockByNumber"];
+  const RPCS={1:"https://eth.llamarpc.com",56:BSC_RPC,137:"https://polygon-rpc.com",42161:"https://arb1.arbitrum.io/rpc"};
+  return {
+    isWalletConnect:true, chainId, accounts:accs,
+    request:async({method,params})=>{
+      if(READ.includes(method)){
+        const rpc=RPCS[chainId]||BSC_RPC;
+        const r=await fetch(rpc,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params:params||[]})});
+        const d=await r.json(); if(d.error) throw new Error(d.error.message); return d.result;
+      }
+      return client.request({topic:session.topic,chainId:chain,request:{method,params}});
+    },
+    on:(ev,cb)=>{ client.on("session_event",({params})=>{ if(params.event.name===ev) cb(params.event.data); }); },
+    removeListener:()=>{}
+  };
+}
+
+async function drawQR(text){
+  if(!window.QRCode) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js");
+  const c=document.getElementById("qr-div"); c.innerHTML="";
+  try{
+    new QRCode(c,{text,width:200,height:200,colorDark:"#000",colorLight:"#fff",correctLevel:QRCode.CorrectLevel.M});
+    setTimeout(()=>{ const img=c.querySelector("img"); const cv=c.querySelector("canvas"); if(img) img.style.cssText="width:200px;height:200px;display:block;"; if(cv) cv.style.display="none"; },100);
+  }catch(e){ c.innerHTML=`<div style="font-size:10px;color:#333;padding:8px;word-break:break-all;">${text}</div>`; }
+}
+
+function copyWCUri(){ if(!wcUri) return showT("URI not ready","e"); navigator.clipboard.writeText(wcUri).then(()=>showT("WC URI copied!","s")); }
+
+const DL_MAP={
+  metamask:()=>`https://metamask.app.link/dapp/${location.hostname}`,
+  trust:()=>`https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(wcUri||location.href)}`,
+  rainbow:()=>`https://rnbwapp.com/wc?uri=${encodeURIComponent(wcUri)}`,
+  tokenpocket:()=>`tpoutside://pull?version=1&params=${encodeURIComponent(JSON.stringify({url:location.href,chain:"BNB"}))}`,
+  argent:()=>`https://argent.link/app/wc?uri=${encodeURIComponent(wcUri)}`,
+  exodus:()=>`https://exodus.com/m/wc?uri=${encodeURIComponent(wcUri)}`,
+  zerion:()=>`https://app.zerion.io/wc?uri=${encodeURIComponent(wcUri)}`,
+  imtoken:()=>`imtokenv2://wc?uri=${encodeURIComponent(wcUri)}`,
+};
+function openDL(n){ const f=DL_MAP[n]; if(f) window.open(f(),"_blank"); }
+
+// ── ON CONNECTED ──────────────────────────────────────────────
+async function onConnected(via){
+  try{
+    const net = await provider.getNetwork();
+    const names={1:"Ethereum",56:"BNB Chain",137:"Polygon",42161:"Arbitrum",10:"Optimism",8453:"Base"};
+    document.getElementById("chain-name").textContent = names[Number(net.chainId)]||`Chain ${net.chainId}`;
+    document.getElementById("w-addr").textContent = wallet.slice(0,6)+"…"+wallet.slice(-4);
+    document.getElementById("wallet-pill").style.display="flex";
+    document.getElementById("conn-btn").style.display="none";
+    closeModal();
+
+    // Load contract
+    contract = new ethers.Contract(CONTRACT_ADDR, ABI, signer);
+    const ta = await contract.token();
+    tokenContract = new ethers.Contract(ta, ERC20_ABI, signer);
+    tokenSym = await tokenContract.symbol();
+    tokenDec = Number(await tokenContract.decimals());
+    document.getElementById("s-sym").textContent = tokenSym;
+    document.getElementById("s-bal-sym").textContent = tokenSym+" balance";
+
+    // Set ref from URL
+    const p = new URLSearchParams(location.search);
+    if(p.get("ref")) document.getElementById("ref-in").value = p.get("ref");
+
+    await refreshAll();
+    setInterval(refreshAll, 30000);
+    showT(`Connected via ${via} ✓`,"s");
+
+    if(window.ethereum){
+      window.ethereum.on("accountsChanged",()=>location.reload());
+      window.ethereum.on("chainChanged",()=>location.reload());
+    }
+  }catch(e){ showT("Load error: "+(e.message||e),"e"); }
+}
+
+function disconnectWallet(){
+  if(wcSignClient&&wcSession){ try{wcSignClient.disconnect({topic:wcSession.topic,reason:{code:6000,message:"User disconnected"}});}catch(e){} }
+  wallet=null;signer=null;provider=null;contract=null;tokenContract=null;wcSignClient=null;wcSession=null;
+  document.getElementById("wallet-pill").style.display="none";
+  document.getElementById("conn-btn").style.display="block";
+  document.getElementById("chain-name").textContent="BNB Chain";
+  clearInterval(countdownTimer);
+  showT("Disconnected","i");
+}
+
+// ── REFRESH ALL DATA ──────────────────────────────────────────
+async function refreshAll(){
+  if(!contract||!wallet) return;
+  try{
+    const [td,pool,tu,ud,pr,bal,tRefInc,tMissed,rank,teamCounts,monthId,isBronze,isSilver,isGold,isDiamond] = await Promise.all([
+      contract.totalDeposited(),
+      contract.contractPool(),
+      contract.totalUsers(),
+      contract.users(wallet),
+      contract.pendingReward(wallet),
+      tokenContract.balanceOf(wallet),
+      contract.totalReferralIncome(wallet),
+      contract.totalMissedIncome(wallet),
+      contract.getRank(wallet),
+      contract.getTeamCounts(wallet),
+      contract.currentMonthId(),
+      contract.isBronzeQualified(wallet),
+      contract.isSilverQualified(wallet),
+      contract.isGoldQualified(wallet),
+      contract.isDiamondQualified(wallet),
+    ]);
+
+    const [bcl,scl,gcl,dcl] = await Promise.all([
+      contract.bronzeClaimed(wallet, monthId),
+      contract.silverClaimed(wallet, monthId),
+      contract.goldClaimed(wallet, monthId),
+      contract.diamondClaimed(wallet, monthId),
+    ]);
+
+    const f = v => parseFloat(ethers.formatUnits(v, tokenDec)).toFixed(4);
+
+    // Stats
+    document.getElementById("s-total").textContent   = f(td);
+    document.getElementById("s-pool").textContent    = f(pool);
+    document.getElementById("s-users").textContent   = tu.toString();
+    document.getElementById("s-dep").textContent     = f(ud.deposit);
+    document.getElementById("s-claimed").textContent = f(ud.claimed);
+    document.getElementById("s-bal").textContent     = f(bal);
+
+    // Claim panel
+    const pf = f(pr);
+    document.getElementById("c-pend").textContent   = pf+" "+tokenSym;
+    document.getElementById("c-net").textContent    = (parseFloat(pf)*.95).toFixed(4)+" "+tokenSym;
+    document.getElementById("c-refinc").textContent = f(tRefInc)+" "+tokenSym;
+    document.getElementById("r-refinc").textContent = f(tRefInc)+" "+tokenSym;
+    document.getElementById("r-missed").textContent = f(tMissed)+" "+tokenSym;
+
+    const lc = Number(ud.lastClaim);
+    if(lc>0){
+      document.getElementById("c-last").textContent = new Date(lc*1000).toLocaleString();
+      const nt=(lc+86400)*1000;
+      if(Date.now()<nt){ startCountdown(nt); document.getElementById("claim-btn").disabled=true; }
+      else { clearInterval(countdownTimer); document.getElementById("cdown").style.display="none"; document.getElementById("c-next").textContent="Now ✓"; document.getElementById("claim-btn").disabled=false; }
+    } else { document.getElementById("c-last").textContent="Never"; document.getElementById("c-next").textContent="Now ✓"; }
+
+    // ROI
+    const dep = parseFloat(ethers.formatUnits(ud.deposit, tokenDec));
+    const totalEarned = parseFloat(ethers.formatUnits(ud.claimed, tokenDec)) + parseFloat(ethers.formatUnits(tRefInc, tokenDec));
+    const pct = dep>0 ? Math.min(totalEarned/(dep*2)*100,100) : 0;
+    document.getElementById("c-roi-pct").textContent = pct.toFixed(1)+"%";
+    document.getElementById("c-roi-bar").style.width = pct+"%";
+    document.getElementById("c-roi-st").innerHTML = pct>=100
+      ? '<span style="color:#f87171;">Finished (2x reached)</span>'
+      : '<span style="color:#4ade80;">Active</span>';
+
+    // Referral info
+    document.getElementById("r-reg").innerHTML = ud.registered ? '<span style="color:#4ade80;">Yes</span>' : '<span style="color:#f87171;">No</span>';
+    document.getElementById("r-dq").textContent = ud.directQualified.toString();
+
+    // Rank
+    const ranks=["None","🥉 Bronze","🥈 Silver","🥇 Gold","💎 Diamond"];
+    const rankColors=["var(--muted)","var(--bronze)","var(--silver)","var(--gold)","var(--diamond)"];
+    document.getElementById("r-rank").innerHTML = `<span style="color:${rankColors[rank]};font-weight:700;">${ranks[rank]}</span>`;
+
+    // Rank cards
+    setRankCard("bronze", isBronze, bcl);
+    setRankCard("silver", isSilver, scl);
+    setRankCard("gold",   isGold,   gcl);
+    setRankCard("diamond",isDiamond,dcl);
+
+    // Team table
+    buildTeamTable(teamCounts);
+
+    // Ref link
+    document.getElementById("ref-link").textContent = `${location.href.split("?")[0]}?ref=${wallet}`;
+  }catch(e){ console.warn("Refresh error:",e); }
+}
+
+function setRankCard(rank, qualified, claimed){
+  const qual = document.getElementById(rank+"-qual");
+  const btn  = document.getElementById(rank+"-btn");
+  const stat = document.getElementById(rank+"-status");
+  if(qualified){ qual.textContent="✓ Qualified"; qual.classList.remove("qual-no"); qual.classList.add("qual-yes"); }
+  else { qual.textContent="Not Qualified"; qual.classList.remove("qual-yes"); qual.classList.add("qual-no"); }
+  stat.textContent = claimed ? "✅ Claimed this month" : "⏳ Not claimed this month";
+  stat.style.color = claimed ? "#4ade80" : "var(--muted)";
+  btn.disabled = !qualified || claimed;
+}
+
+function buildTeamTable(counts){
+  const tbody = document.getElementById("team-body");
+  let html = "";
+  for(let i=0;i<50;i+=2){
+    const v1 = counts[i]||0n;
+    const v2 = i+1<50 ? (counts[i+1]||0n) : null;
+    html += `<tr>
+      <td><span class="level-badge">${i+1}</span></td>
+      <td style="color:${v1>0?"var(--purple)":"var(--muted)"};">${v1.toString()}</td>
+      <td>${v2!==null?`<span class="level-badge">${i+2}</span>`:""}</td>
+      <td style="color:${v2!==null&&v2>0?"var(--purple)":"var(--muted)"};">${v2!==null?v2.toString():""}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+// ── COUNTDOWN ─────────────────────────────────────────────────
+function startCountdown(ts){
+  clearInterval(countdownTimer);
+  const el=document.getElementById("cdown"); el.style.display="block";
+  function tick(){
+    const d=ts-Date.now();
+    if(d<=0){ clearInterval(countdownTimer); el.style.display="none"; document.getElementById("c-next").textContent="Now ✓"; document.getElementById("claim-btn").disabled=false; return; }
+    const h=String(Math.floor(d/3600000)).padStart(2,"0");
+    const m=String(Math.floor(d%3600000/60000)).padStart(2,"0");
+    const s=String(Math.floor(d%60000/1000)).padStart(2,"0");
+    el.textContent=`${h}:${m}:${s}`;
+    document.getElementById("c-next").textContent=`in ${h}h ${m}m`;
+  }
+  tick(); countdownTimer=setInterval(tick,1000);
+}
+
+// ── DEPOSIT ───────────────────────────────────────────────────
+async function doDeposit(){
+  if(!contract) return showT("Connect wallet first","e");
+  const a = document.getElementById("dep-amt").value;
+  if(!a||parseFloat(a)<=0) return showT("Enter a valid amount","e");
+  const amount = ethers.parseUnits(a, tokenDec);
+  const btn = document.getElementById("dep-btn");
+  try{
+    btn.innerHTML='<span class="spinner"></span> Checking…'; btn.disabled=true;
+    const alw = await tokenContract.allowance(wallet, CONTRACT_ADDR);
+    if(alw < amount){
+      showT("Approving tokens…","i"); btn.innerHTML='<span class="spinner"></span> Approving…';
+      await (await tokenContract.approve(CONTRACT_ADDR, ethers.MaxUint256)).wait();
+      showT("Approved! Depositing…","s");
+    }
+    btn.innerHTML='<span class="spinner"></span> Depositing…';
+    const ref = document.getElementById("ref-in").value.trim() || ethers.ZeroAddress;
+    const tx = await contract.deposit(amount, ref);
+    document.getElementById("dep-tx").innerHTML=`Tx: <a href="https://bscscan.com/tx/${tx.hash}" target="_blank">${tx.hash.slice(0,20)}…</a>`;
+    await tx.wait();
+    showT("Deposit successful! 🎉","s");
+    document.getElementById("dep-amt").value=""; updatePreview(); await refreshAll();
+  }catch(e){ showT("Error: "+(e.reason||e.message||"Failed"),"e"); }
+  finally{ btn.innerHTML="Approve & Deposit"; btn.disabled=false; }
+}
+
+// ── DAILY CLAIM ───────────────────────────────────────────────
+async function doClaim(){
+  if(!contract) return showT("Connect wallet first","e");
+  const btn = document.getElementById("claim-btn");
+  try{
+    btn.innerHTML='<span class="spinner"></span> Claiming…'; btn.disabled=true;
+    const tx = await contract.claim();
+    document.getElementById("claim-tx").innerHTML=`Tx: <a href="https://bscscan.com/tx/${tx.hash}" target="_blank">${tx.hash.slice(0,20)}…</a>`;
+    await tx.wait(); showT("Daily reward claimed! 💰","s"); await refreshAll();
+  }catch(e){ showT("Error: "+(e.reason||e.message||"Failed"),"e"); }
+  finally{ btn.innerHTML="Claim Daily Reward"; btn.disabled=false; }
+}
+
+// ── RANK CLAIMS ───────────────────────────────────────────────
+const RANK_FNS = { bronze:"claimBronze", silver:"claimSilver", gold:"claimGold", diamond:"claimDiamond" };
+async function doRankClaim(rank){
+  if(!contract) return showT("Connect wallet first","e");
+  const btn = document.getElementById(rank+"-btn");
+  const txDiv = document.getElementById(rank+"-tx");
+  try{
+    btn.innerHTML='<span class="spinner"></span>'; btn.disabled=true;
+    showT(`Claiming ${rank} reward…`,"i");
+    const tx = await contract[RANK_FNS[rank]]();
+    txDiv.innerHTML=`Tx: <a href="https://bscscan.com/tx/${tx.hash}" target="_blank">${tx.hash.slice(0,20)}…</a>`;
+    await tx.wait(); showT(`${rank.charAt(0).toUpperCase()+rank.slice(1)} rank claimed! 🏆`,"s"); await refreshAll();
+  }catch(e){ showT("Error: "+(e.reason||e.message||"Failed"),"e"); }
+  finally{ btn.innerHTML=`Claim ${rank.charAt(0).toUpperCase()+rank.slice(1)}`; btn.disabled=false; }
+}
+
+// ── FEE PREVIEW ───────────────────────────────────────────────
+function updatePreview(){
+  const a = parseFloat(document.getElementById("dep-amt").value)||0;
+  document.getElementById("dp-pool").textContent = (a*.50).toFixed(4)+" "+tokenSym;
+  document.getElementById("dp-ref").textContent  = (a*.45).toFixed(4)+" "+tokenSym;
+  document.getElementById("dp-fee").textContent  = (a*.05).toFixed(4)+" "+tokenSym;
+}
+document.getElementById("dep-amt").addEventListener("input", updatePreview);
+function setAmt(v){ document.getElementById("dep-amt").value=v; updatePreview(); }
+async function setAmtMax(){
+  if(!tokenContract||!wallet) return;
+  const b = await tokenContract.balanceOf(wallet);
+  document.getElementById("dep-amt").value = parseFloat(ethers.formatUnits(b,tokenDec)).toFixed(4);
+  updatePreview();
+}
+
+// ── REF LINK ──────────────────────────────────────────────────
+function copyRefLink(){
+  navigator.clipboard.writeText(document.getElementById("ref-link").textContent)
+    .then(()=>showT("Referral link copied!","s"));
+}
+
+// ── UTILS ─────────────────────────────────────────────────────
+function loadScript(src){
+  return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+}
+let tt;
+function showT(msg,type="i"){
+  const el=document.getElementById("toast"); el.textContent=msg; el.className=`show ${type}`;
+  clearTimeout(tt); tt=setTimeout(()=>el.className=type,3800);
+}
+window.addEventListener("load",()=>{
+  const p=new URLSearchParams(location.search);
+  if(p.get("ref")) document.getElementById("ref-in").value=p.get("ref");
+});
+</script>
+</body>
+</html>
